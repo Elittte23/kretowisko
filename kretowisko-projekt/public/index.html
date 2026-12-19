@@ -1,20 +1,19 @@
 <!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kretowisko: Totalny Chaos</title><link rel="stylesheet" href="style.css"></head>
+<title>Kretowisko: Skill Issue Edition</title><link rel="stylesheet" href="style.css"></head>
 <body><main id="lobby" class="panel">
   <div class="eyebrow">GRA IMPREZOWA • 2–20 GRACZY</div><h1>KRETOWISKO<span>!</span></h1>
-  <p>Wskocz na wyspę. Dogadajcie się. Nie spadnijcie.</p>
+  <p>Miasto pełne pułapek. Jeden wielki skill issue.</p>
   <input id="name" maxlength="18" placeholder="Twoja ksywka" value="Kret"/>
   <input id="room" maxlength="6" placeholder="Kod pokoju (opcjonalnie)"/>
   <button id="join">WEJDŹ DO GRY</button>
-  <small>Nowy pokój utworzy się automatycznie. Znajomi wpisują ten sam kod.</small>
-  <div id="error"></div>
+  <small>Nowy pokój utworzy się automatycznie. Znajomi wpisują ten sam kod.</small><div id="error"></div>
 </main>
 <section id="game" hidden>
-  <header><div><b>KRETOWISKO!</b><span id="roomLabel"></span></div><div id="players">0 graczy</div><button id="mic">🎙 Włącz mikrofon</button></header>
-  <div id="event">Ładowanie wyspy…</div>
+  <header><div><b>KRETOWISKO!</b><span id="roomLabel"></span></div><div id="players">0 graczy</div><div id="roundInfo">RUNDA 1</div><div id="timer">90 s</div><button id="mic">🎙 Włącz mikrofon</button></header>
+  <div id="event">Ładowanie miasta…</div>
   <canvas id="world" width="1600" height="900"></canvas>
-  <footer><span>← → / A D — ruch</span><span>SPACJA — skok</span><span>Współpracujcie głosowo!</span><button id="copy">KOPIUJ KOD POKOJU</button></footer>
-  <aside id="feed"></aside>
+  <footer><span>← → / A D — ruch</span><span>SPACJA — skok</span><span>🟡 Żetony = +1 pkt</span><span>Spadek / boss = eliminacja</span><button id="copy">KOPIUJ KOD POKOJU</button></footer>
+  <aside id="feed"></aside><aside id="scoreboard"></aside>
 </section>
 <script src="/socket.io/socket.io.js"></script><script src="game.js"></script></body></html>
