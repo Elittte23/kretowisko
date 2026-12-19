@@ -15,7 +15,9 @@ const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 
 function makePickups() {
   return [
-    {id:crypto.randomUUID(),x:rand(250,1350),y:590,type:["DASH","SPRING","SHIELD"][Math.floor(rand(0,3))]}
+    {id:crypto.randomUUID(),x:rand(250,1350),y:590,type:["DASH","SPRING","SHIELD"][Math.floor(rand(0,3))]},
+    {id:crypto.randomUUID(),x:rand(250,1350),y:590,type:"BRAINROT"},
+    {id:crypto.randomUUID(),x:rand(250,1350),y:590,type:"BRAINROT"}
   ];
 }
 function roomState(room) {
@@ -24,7 +26,7 @@ function roomState(room) {
     pickups: room.pickups, hazards: room.hazards,
     players: [...room.players.values()].map(p => ({
       id:p.id,name:p.name,x:p.x,y:p.y,vx:p.vx,vy:p.vy,color:p.color,
-      alive:p.alive,score:p.score,face:p.face,gadget:p.gadget
+      alive:p.alive,score:p.score,brainrots:p.brainrots,face:p.face,gadget:p.gadget
     }))
   };
 }
@@ -37,7 +39,7 @@ function startRound(room) {
   room.pickups = makePickups();
   for (const p of room.players.values()) {
     p.x=rand(350,1250); p.y=FLOOR-34; p.vx=rand(-1,1); p.vy=0;
-    p.alive=true; p.face=1; p.gadget="";
+    p.alive=true; p.face=1; p.gadget=""; p.brainrots=0;
     p.input={left:false,right:false,jump:false,use:false};
     p.invuln=Date.now()+1500;
   }
@@ -59,7 +61,7 @@ io.on("connection", socket => {
       rooms.set(c,room);
     }
     if(room.players.size>=20)return cb?.({error:"Pokój jest pełny (maks. 20 osób)."});
-    const p={id:socket.id,name,x:rand(350,1250),y:FLOOR-34,vx:0,vy:0,color:`hsl(${Math.floor(rand(0,360))} 78% 62%)`,alive:true,score:0,face:1,gadget:"",input:{},invuln:Date.now()+1500};
+    const p={id:socket.id,name,x:rand(350,1250),y:FLOOR-34,vx:0,vy:0,color:`hsl(${Math.floor(rand(0,360))} 78% 62%)`,alive:true,score:0,brainrots:0,face:1,gadget:"",input:{},invuln:Date.now()+1500};
     room.players.set(socket.id,p);
     if(room.round===0)startRound(room);
     socket.join(room.code);socket.data.room=room.code;
@@ -122,7 +124,7 @@ setInterval(()=>{
       if(p.alive&&now>(p.invuln||0)&&Math.abs(p.x-hx)<48&&Math.abs(p.y-650)<52){p.vx+=(p.x<hx?-9:9);p.vy=-9;}
       if(p.alive)for(let i=room.pickups.length-1;i>=0;i--){
         const item=room.pickups[i];
-        if(Math.hypot(p.x-item.x,p.y-item.y)<48){p.gadget=item.type;room.pickups.splice(i,1);io.to(room.code).emit("notice",p.name+" zgarnia gadżet: "+item.type+"!");}
+        if(Math.hypot(p.x-item.x,p.y-item.y)<48){if(item.type==="BRAINROT"){p.brainrots++;io.to(room.code).emit("notice",p.name+" zgarnia brainrota! Łącznie: "+p.brainrots);}else{p.gadget=item.type;io.to(room.code).emit("notice",p.name+" zgarnia gadżet: "+item.type+"!");}room.pickups.splice(i,1);}
       }
     }
     const alive=[...room.players.values()].filter(p=>p.alive);
