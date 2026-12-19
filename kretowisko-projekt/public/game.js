@@ -19,7 +19,7 @@ socket.on("state",s=>{
   $("players").textContent=players.filter(p=>p.alive).length+" żyje / "+players.length;
   $("event").textContent=eventText||"Cisza przed kolejną katastrofą…";
   const me=players.find(p=>p.id===myId);
-  $("status").textContent=me?(me.alive?"GADŻET: "+(me.gadget||"brak")+"  •  WYNIKI: "+players.map(p=>p.name+" "+p.score).join(" | "):"ODPADŁEŚ — kibicuj ekipie!  •  WYNIKI: "+players.map(p=>p.name+" "+p.score).join(" | ")):"";
+  $("status").textContent=me?(me.alive?"GADŻET: "+(me.gadget||"brak")+"  •  BRAINROTY: "+(me.brainrots||0)+"  •  WYNIKI: "+players.map(p=>p.name+" "+p.score).join(" | "):"ODPADŁEŚ — kibicuj ekipie!  •  BRAINROTY: "+(me.brainrots||0)):"";
   if(micOn)for(const p of players)if(p.id!==myId&&!peers.has(p.id))makePeer(p.id,true);
 });
 window.addEventListener("keydown",e=>{
@@ -51,7 +51,7 @@ function draw(){
   // Ruchoma miotła
   if(hazards.length){const h=hazards[0],hx=h.x+Math.cos(h.phase||0)*390;ctx.save();ctx.translate(hx,650);ctx.rotate((h.phase||0)*2);ctx.fillStyle="#5b3826";ctx.fillRect(-8,-62,16,115);ctx.fillStyle="#e8b94f";ctx.beginPath();ctx.moveTo(-8,30);ctx.lineTo(-38,72);ctx.lineTo(38,72);ctx.lineTo(8,30);ctx.fill();ctx.restore();}
   // Gadżety
-  for(const item of pickups){ctx.save();ctx.translate(item.x,item.y+Math.sin(Date.now()/180)*7);ctx.fillStyle=item.type==="DASH"?"#ffdf55":item.type==="SPRING"?"#8af0c1":"#91c7ff";ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.fillStyle="#17263b";ctx.font="bold 12px Nunito";ctx.textAlign="center";ctx.fillText(item.type,0,4);ctx.restore();}
+  for(const item of pickups){ctx.save();ctx.translate(item.x,item.y+Math.sin(Date.now()/180)*7);ctx.fillStyle=item.type==="DASH"?"#ffdf55":item.type==="SPRING"?"#8af0c1":item.type==="SHIELD"?"#91c7ff":"#ff8fc9";ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.fillStyle="#17263b";ctx.font="bold 11px Nunito";ctx.textAlign="center";ctx.fillText(item.type==="BRAINROT"?"BRAIN":item.type,0,4);ctx.restore();}
   ctx.fillStyle="#29435a";ctx.font="bold 25px Nunito";ctx.textAlign="center";ctx.fillText("DZIECI Z BUSZU: PRZETRWAJ NA WYSPIE",800,555);
   for(const p of players){
     if(!p.alive){ctx.textAlign="center";ctx.font="bold 19px Nunito";ctx.fillStyle="#293a48";ctx.fillText("☠ "+p.name,p.x,Math.max(40,Math.min(850,p.y-20)));continue;}
