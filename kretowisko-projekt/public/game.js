@@ -13,17 +13,37 @@ let scene,camera,renderer,clock,meGroup,playerMeshes=new Map(),pickupMeshes=new 
 function mat(color,roughness=.8){return new THREE.MeshStandardMaterial({color,roughness,emissive:color,emissiveIntensity:.16});}
 function box(parent,x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function sphere(parent,x,y,z,r,color){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(color));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
-function makeCharacter(color,skin){const g=new THREE.Group(),c=new THREE.MeshStandardMaterial({color,roughness:.58,emissive:color,emissiveIntensity:.42}),dark=mat(0x26384a),white=mat(0xffffff),black=mat(0x18202b);
- const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.65,4,8),c);body.position.y=1.05;body.castShadow=true;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),mat(0xf1c49b));head.position.y=1.95;head.castShadow=true;g.add(head);
- for(const x of [-.14,.14]){const eye=sphere(g,x,2.02,.32,.055,0xffffff);sphere(g,x,2.02,.37,.025,0x18202b);}
- for(const x of [-.27,.27]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.5,3,6),c);arm.position.set(x,1.08,0);arm.rotation.z=x<0?-.3:.3;g.add(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.48,3,6),dark);leg.position.set(x*.65,.35,0);g.add(leg);}
- if(skin==="royal"){const crown=new THREE.Mesh(new THREE.ConeGeometry(.34,.38,5),mat(0xffd34e));crown.position.y=2.38;g.add(crown);}
- if(skin==="ice"){const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.045,8,24),mat(0xc9f5ff));ring.rotation.x=Math.PI/2;ring.position.y=.9;g.add(ring);}
- if(skin==="lava"){sphere(g,0,2.4,0,.17,0xff9a32);}
- if(skin==="banana"){sphere(g,-.3,1.8,.22,.12,0xfff3a0);sphere(g,.3,1.8,.22,.12,0xfff3a0);}
- if(skin==="shadow"){sphere(g,0,2.02,.34,.12,0xb7bdd0);}
- const marker=new THREE.Mesh(new THREE.TorusGeometry(.78,.075,10,40),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.98}));marker.rotation.x=-Math.PI/2;marker.position.y=.08;g.add(marker);const marker2=new THREE.Mesh(new THREE.TorusGeometry(.58,.025,8,32),new THREE.MeshBasicMaterial({color:0xffdf8a,transparent:true,opacity:.9}));marker2.rotation.x=-Math.PI/2;marker2.position.y=.1;g.add(marker2);g.userData.skin=skin;return g;}
+function makeCharacter(color,skin){
+ const g=new THREE.Group();
+ const eggMat=new THREE.MeshStandardMaterial({color,roughness:.48,emissive:color,emissiveIntensity:.24});
+ const limbMat=new THREE.MeshStandardMaterial({color:0x25212b,roughness:.7});
+ const shoeMat=new THREE.MeshStandardMaterial({color:0xf2d27b,roughness:.55});
+ // Wielkie jajko zamiast klasycznego ludzika.
+ const egg=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),eggMat);
+ egg.scale.set(.72,1.02,.64);egg.position.y=1.72;egg.castShadow=true;g.add(egg);
+ // Oczy i krzywy uśmiech na przedniej stronie (+Z).
+ sphere(g,-.24,1.98,.535,.105,0xffffff);sphere(g,.24,1.98,.535,.105,0xffffff);
+ sphere(g,-.215,1.98,.625,.047,0x17131b);sphere(g,.265,1.98,.625,.047,0x17131b);
+ const smilePts=[new THREE.Vector3(-.2,1.48,.57),new THREE.Vector3(-.08,1.39,.64),new THREE.Vector3(.08,1.4,.64),new THREE.Vector3(.22,1.51,.56)];
+ const smile=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smilePts),18,.035,8,false),new THREE.MeshBasicMaterial({color:0x24151b}));g.add(smile);
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.61,2.05,0);
+  const armMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.075,1.0,4,8),limbMat);armMesh.position.y=-.58;armMesh.castShadow=true;arm.add(armMesh);
+  const hand=sphere(arm,0,-1.16,.02,.13,color);arms.push(arm);g.add(arm);
+  const leg=new THREE.Group();leg.position.set(side*.29,.91,0);
+  const legMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.92,4,8),limbMat);legMesh.position.y=-.52;legMesh.castShadow=true;leg.add(legMesh);
+  const shoe=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),shoeMat);shoe.scale.set(1,.62,1.35);shoe.position.set(0,-1.03,.12);leg.add(shoe);legs.push(leg);g.add(leg);
+ }
+ if(skin==="royal"){const crown=new THREE.Mesh(new THREE.ConeGeometry(.34,.38,5),mat(0xffd34e));crown.position.y=2.78;g.add(crown);}
+ if(skin==="ice"){const ring=new THREE.Mesh(new THREE.TorusGeometry(.78,.045,8,24),mat(0xc9f5ff));ring.rotation.x=Math.PI/2;ring.position.y=1.25;g.add(ring);}
+ if(skin==="lava")sphere(g,0,2.78,0,.17,0xff9a32);
+ if(skin==="banana"){sphere(g,-.48,1.8,.4,.12,0xfff3a0);sphere(g,.48,1.8,.4,.12,0xfff3a0);}
+ if(skin==="shadow")sphere(g,0,2.04,.64,.12,0xb7bdd0);
+ const marker=new THREE.Mesh(new THREE.TorusGeometry(.78,.075,10,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.98}));marker.rotation.x=-Math.PI/2;marker.position.y=.08;g.add(marker);
+ g.userData={skin,arms,legs,lastX:0,lastZ:0,walkPhase:Math.random()*6};
+ return g;
+}
 function makePickup(type){const g=new THREE.Group();const gold=mat(0xffcf4b),steel=mat(0x6da9d6),green=mat(0x54c878),pink=mat(0xe85baa);
  if(type==="DASH"){const body=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.7,10),gold);body.rotation.z=Math.PI/2;g.add(body);const nose=new THREE.Mesh(new THREE.ConeGeometry(.32,.55,8),mat(0xfff1a0));nose.rotation.z=-Math.PI/2;nose.position.x=.55;g.add(nose);box(g,-.1,.42,0,.45,.08,.18,0xff8c28);}
  else if(type==="SPRING"){const base=box(g,0,.12,0,.65,.22,.65,0x278a55);const coil=new THREE.Mesh(new THREE.TorusGeometry(.24,.07,8,16),green);coil.position.y=.5;g.add(coil);const top=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.12,12),mat(0x9cffbd));top.position.y=.8;g.add(top);}
@@ -86,8 +106,8 @@ function resize3D(){if(!renderer)return;const w=renderer.domElement.clientWidth|
 $("fullscreen").onclick=async()=>{try{if(!document.fullscreenElement)await $("game").requestFullscreen();else await document.exitFullscreen();}catch(e){notice("Pełny ekran niedostępny w tej przeglądarce.");}};document.addEventListener("fullscreenchange",()=>{const on=!!document.fullscreenElement;$("fullscreen").textContent=on?"⛶ WYJDŹ Z PEŁNEGO EKRANU":"⛶ PEŁNY EKRAN";$("game").classList.toggle("is-fullscreen",on);requestAnimationFrame(resize3D);});
 function sendInput(){if(!myId||!socket.connected)return;let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);const c=Math.cos(camYaw),s=Math.sin(camYaw),wx=x*c+z*s,wz=-x*s+z*c;socket.emit("input",{x:wx,z:wz,left:wx<-.15,right:wx>.15,jump:!!keys.Space,use:!!keys.KeyE});const d=$("input-debug");if(d&&Math.abs(wx)+Math.abs(wz)>.01)d.textContent="KLAWIATURA OK • x="+wx.toFixed(2)+" z="+wz.toFixed(2)+" • "+(socket.connected?"SERWER POŁĄCZONY":"BRAK POŁĄCZENIA");}
 function syncGroup(map,id,create){let g=map.get(id);if(!g){g=create();map.set(id,g);scene.add(g);}return g;}
-function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05),me=players.find(p=>p.id===myId);
- for(const p of players){const g=syncGroup(playerMeshes,p.id,()=>makeCharacter(skinColors[p.skin]||0x55c96b,p.skin));g.visible=p.alive;if(!p.alive)continue;g.scale.setScalar(p.id===myId?1.18:1);g.position.set(p.x,0,p.z);g.rotation.y=p.rotation||0;if(p.invuln>Date.now())g.traverse(o=>{if(o.isMesh)o.material.transparent=true,o.material.opacity=.65;});else g.traverse(o=>{if(o.isMesh)o.material.transparent=false,o.material.opacity=1;});}
+function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05),now=Date.now(),me=players.find(p=>p.id===myId);
+ for(const p of players){const g=syncGroup(playerMeshes,p.id,()=>makeCharacter(skinColors[p.skin]||0x55c96b,p.skin));g.visible=p.alive;if(!p.alive)continue;g.scale.setScalar(p.id===myId?1.18:1);const dx=p.x-g.userData.lastX,dz=p.z-g.userData.lastZ,speed=Math.min(1,Math.hypot(dx,dz)*5);g.userData.lastX=p.x;g.userData.lastZ=p.z;g.position.set(p.x,Math.abs(Math.sin(now*.012))*speed*.12,p.z);g.rotation.y=p.rotation||0;g.rotation.z=Math.sin(now*.009+p.x)*(.07+speed*.16);g.rotation.x=Math.cos(now*.011+p.z)*(.04+speed*.12);const swing=Math.sin(now*.016+g.userData.walkPhase)*(.95*speed);g.userData.arms.forEach((a,i)=>{a.rotation.x=(i===0?1:-1)*swing-.12;a.rotation.z=(i===0?-.18:.18)+Math.sin(now*.008+i)*.12;});g.userData.legs.forEach((l,i)=>{l.rotation.x=(i===0?-1:1)*swing*1.25;});if(p.invuln>Date.now())g.traverse(o=>{if(o.isMesh)o.material.transparent=true,o.material.opacity=.65;});else g.traverse(o=>{if(o.isMesh)o.material.transparent=false,o.material.opacity=1;});}
  for(const [id,g] of playerMeshes)if(!players.some(p=>p.id===id)){scene.remove(g);playerMeshes.delete(id);}
  const active=new Set();for(const a of pickups){active.add(a.id);const g=syncGroup(pickupMeshes,a.id,()=>makePickup(a.type));g.position.set(a.x,.65+Math.sin(Date.now()/240+a.x)*.18,a.z);g.rotation.y+=dt*1.4;g.rotation.z=Math.sin(Date.now()/400+a.z)*.12;}
  for(const [id,g] of pickupMeshes)if(!active.has(id)){scene.remove(g);pickupMeshes.delete(id);}
