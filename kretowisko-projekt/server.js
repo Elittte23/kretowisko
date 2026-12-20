@@ -10,6 +10,13 @@ app.use(express.static("public"));
 
 const rooms = new Map();
 const W = 1600, H = 900, FLOOR = 700;
+const MAPS = [
+  {name:"DŻUNGLA XXL",left:55,right:1545,floor:700,platforms:[{x:270,y:590,w:230},{x:690,y:535,w:220},{x:1100,y:590,w:230}]},
+  {name:"WIELKI WĄWÓZ",left:40,right:1560,floor:720,platforms:[{x:180,y:610,w:260},{x:570,y:540,w:210},{x:900,y:540,w:210},{x:1260,y:610,w:260}]},
+  {name:"RUINY BUSZU",left:80,right:1520,floor:690,platforms:[{x:350,y:570,w:250},{x:800,y:490,w:260},{x:1250,y:570,w:250}]},
+  {name:"WYSPA SKACZĄCYCH GRZYBÓW",left:100,right:1500,floor:710,platforms:[{x:230,y:600,w:210},{x:590,y:520,w:190},{x:920,y:590,w:190},{x:1260,y:520,w:210}]}
+];
+function chooseMap(){return JSON.parse(JSON.stringify(MAPS[Math.floor(Math.random()*MAPS.length)]));}
 const rand = (a,b) => Math.random()*(b-a)+a;
 const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 
@@ -22,7 +29,7 @@ function makePickups() {
 }
 function roomState(room) {
   return {
-    code: room.code, round: room.round, event: room.event, winner: room.winner, boss: room.boss,
+    code: room.code, round: room.round, event: room.event, winner: room.winner, boss: room.boss, map:room.map, remi:room.remi,
     pickups: room.pickups, hazards: room.hazards,
     players: [...room.players.values()].map(p => ({
       id:p.id,name:p.name,x:p.x,y:p.y,vx:p.vx,vy:p.vy,color:p.color,
@@ -39,7 +46,7 @@ function startRound(room) {
   room.pickups = makePickups();
   room.boss = {x:800,y:610,vx:3,phase:0,hp:100,attackAt:Date.now()+2200,target:""};
   for (const p of room.players.values()) {
-    p.x=rand(350,1250); p.y=FLOOR-34; p.vx=rand(-1,1); p.vy=0;
+    p.x=rand(room.map.left+80,room.map.right-80); p.y=room.map.floor-34; p.vx=rand(-1,1); p.vy=0;
     p.alive=true; p.face=1; p.gadget=""; p.brainrots=0; p.prevUse=false;
     p.input={left:false,right:false,jump:false,use:false};
     p.invuln=Date.now()+700;
@@ -58,7 +65,7 @@ io.on("connection", socket => {
     if(!room&&roomCode)return cb?.({error:"Nie znaleziono pokoju."});
     if(!room){
       const c=code();
-      room={code:c,players:new Map(),round:0,boss:{x:800,y:610,vx:3,phase:0,hp:100,attackAt:Date.now()+2200,target:""},event:"Zbierz ekipę. Wyspa nie wybacza.",eventUntil:0,chaosAt:Date.now()+9000,eventType:-1,pickups:[],hazards:[{x:800,y:650,r:22,phase:0}],winner:"",nextRoundAt:0};
+      room={code:c,players:new Map(),round:0,boss:{x:800,y:610,vx:3,phase:0,hp:100,attackAt:Date.now()+2200,target:"",slamUntil:0},remi:{x:800,y:664,vx:2,phase:0,attackAt:Date.now()+2600,side:1},map:chooseMap(),pickupRespawnAt:Date.now()+3500,event:"Zbierz ekipę. Wyspa nie wybacza.",eventUntil:0,chaosAt:Date.now()+9000,eventType:-1,pickups:[],hazards:[{x:800,y:650,r:22,phase:0}],winner:"",nextRoundAt:0};
       rooms.set(c,room);
     }
     if(room.players.size>=20)return cb?.({error:"Pokój jest pełny (maks. 20 osób)."});
@@ -100,7 +107,7 @@ setInterval(()=>{
       const accel=ice?0.20:0.48;
       if(inp.left){p.vx-=accel;p.face=-1;}if(inp.right){p.vx+=accel;p.face=1;}
       p.vx*=ice?0.985:0.93;p.vx=Math.max(-9,Math.min(9,p.vx));
-      const grounded=p.y>=FLOOR-34&&p.vy>=0;
+      const grounded=p.y>=room.map.floor-34&&p.vy>=0 || room.map.platforms.some(q=>p.x>=q.x-q.w/2-20&&p.x<=q.x+q.w/2+20&&p.y>=q.y-34&&p.y<=q.y+8&&p.vy>=0);
       if(inp.jump&&grounded){p.vy=room.eventType===1?-17:-14;}
       if(inp.use&&!p.prevUse&&p.gadget){
         if(p.gadget==="DASH"){p.vx=p.face*19;p.invuln=now+350;}
@@ -112,29 +119,29 @@ setInterval(()=>{
       p.vy+=room.eventType===1?0.32:0.68;
       if(room.eventType===2)p.vx+=rand(-0.18,0.18);
       p.x+=p.vx;p.y+=p.vy;
-      if(p.y>770||p.x<-55||p.x>W+55)eliminate(room,p,"SKILL ISSUE 💀");
+      if(p.y>820||p.x<room.map.left-70||p.x>room.map.right+70)eliminate(room,p,"SKILL ISSUE 💀");
       // Main island collision; edges are real danger.
-      if(p.alive&&p.y>=FLOOR-34&&p.x>220&&p.x<1380){p.y=FLOOR-34;p.vy=0;}
+      if(p.alive&&p.y>=room.map.floor-34&&p.x>room.map.left&&p.x<room.map.right){p.y=room.map.floor-34;p.vy=0;}\n      if(p.alive&&p.vy>=0)for(const q of room.map.platforms){if(p.x>=q.x-q.w/2-18&&p.x<=q.x+q.w/2+18&&p.y>=q.y-34&&p.y<=q.y+8){p.y=q.y-34;p.vy=0;}}
       // Crates and the spinning sweeper knock players away.
       for(const x of [520,1080]){
-        if(p.alive&&Math.abs(p.x-x)<58&&p.y>FLOOR-115&&p.y<FLOOR+5&&now>(p.invuln||0)){
+        if(p.alive&&Math.abs(p.x-x)<58&&p.y>room.map.floor-115&&p.y<room.map.floor+5&&now>(p.invuln||0)){
           p.vx+=(p.x<x?-8:8);p.vy=-7;
         }
       }
       const hz=room.hazards[0];hz.phase+=0.09;
       const hx=hz.x+Math.cos(hz.phase)*390;
-      if(p.alive&&now>(p.invuln||0)&&Math.abs(p.x-hx)<48&&Math.abs(p.y-650)<52){p.vx+=(p.x<hx?-9:9);p.vy=-9;}
+      if(p.alive&&now>(p.invuln||0)&&Math.abs(p.x-hx)<48&&Math.abs(p.y-(room.map.floor-50))<52){p.vx+=(p.x<hx?-9:9);p.vy=-9;}
       if(p.alive)for(let i=room.pickups.length-1;i>=0;i--){
         const item=room.pickups[i];
         if(Math.hypot(p.x-item.x,p.y-item.y)<78){if(item.type==="BRAINROT"){p.brainrots++;io.to(room.code).emit("notice",p.name+" zgarnia brainrota! Łącznie: "+p.brainrots);}else{p.gadget=item.type;io.to(room.code).emit("notice",p.name+" zgarnia gadżet: "+item.type+"!");}room.pickups.splice(i,1);}
       }
     }
-    // BIG BEN: wielki kreskówkowy goryl, który szarżuje i odrzuca graczy.
+    // Gadżety odradzają się falami, żeby na mapie zawsze było o co walczyć.\n    if(room.pickups.length<4&&now>=room.pickupRespawnAt){room.pickups.push(...makePickups());room.pickupRespawnAt=now+rand(4500,7000);io.to(room.code).emit("notice","NOWY ZRZUT GADŻETÓW!");}\n    // BIG BEN ma szarżę i mocny atak obszarowy z krótkim ostrzeżeniem.\n
     if(room.boss){
       const b=room.boss;b.phase+=0.08;
       if(now>=b.attackAt){
         const targets=[...room.players.values()].filter(p=>p.alive);
-        if(targets.length){const target=targets[Math.floor(Math.random()*targets.length)];b.target=target.id;b.vx=Math.sign(target.x-b.x)*14;b.attackAt=now+2600;}
+        if(targets.length){const target=targets[Math.floor(Math.random()*targets.length)];b.target=target.id;b.vx=Math.sign(target.x-b.x)*18;b.attackAt=now+3300;}
         else b.attackAt=now+1000;
       }
       b.x+=b.vx;
@@ -142,13 +149,13 @@ setInterval(()=>{
       b.vx*=0.985;
       for(const p of room.players.values()){
         if(!p.alive||now<(p.invuln||0))continue;
-        if(Math.hypot(p.x-b.x,p.y-(b.y-15))<88){
+        if(Math.hypot(p.x-b.x,p.y-(b.y-15))<(now<b.slamUntil?175:105)){
           if(p.gadget==="SHIELD"){p.gadget="";p.invuln=now+1300;io.to(room.code).emit("notice",p.name+" odbija atak BIG BENA tarczą!");}
-          else {p.vx+=(p.x<b.x?-15:15);p.vy=-13;p.invuln=now+850;io.to(room.code).emit("notice","BIG BEN robi BONK! "+p.name+" leci!");}
+          else {p.vx+=(p.x<b.x?-19:19);p.vy=now<b.slamUntil?-19:-15;p.invuln=now+1000;io.to(room.code).emit("notice",now<b.slamUntil?"BIG BEN UDERZA W ZIEMIĘ! FALA UDERZENIOWA!":"BIG BEN robi POTĘŻNE BONK! "+p.name+" leci!");}
         }
       }
     }
-    const alive=[...room.players.values()].filter(p=>p.alive);
+    // REMI — rycerz ogórka, obrońca dobrego bezrobocia. Patroluje i macha ogórkiem.\n    if(room.remi){const r=room.remi;r.phase+=0.12;r.x+=r.vx;if(r.x<room.map.left+90||r.x>room.map.right-90)r.vx*=-1;r.y=room.map.floor-36;if(now>=r.attackAt){r.attackAt=now+2800;r.side=r.vx>=0?1:-1;for(const p of room.players.values()){if(p.alive&&Math.abs(p.x-r.x)<125&&Math.abs(p.y-r.y)<85&&now>(p.invuln||0)){p.vx+=r.side*13;p.vy=-11;p.invuln=now+700;io.to(room.code).emit("notice","REMI: OGÓRKOWY ZAMACH! ZA DOBRO BEZROBOCIA!");}}}}\n    const alive=[...room.players.values()].filter(p=>p.alive);
     if(room.players.size>=2&&alive.length===1&&!room.nextRoundAt){
       const champ=alive[0];champ.score++;room.winner=champ.name;
       room.event="🏆 "+champ.name+" WYGRYWA RUNDĘ!";room.eventUntil=now+5000;room.nextRoundAt=now+5500;
