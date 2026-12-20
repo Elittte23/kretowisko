@@ -41,7 +41,7 @@ function makeCharacter(color,skin){
  if(skin==="banana"){sphere(g,-.48,1.8,.4,.12,0xfff3a0);sphere(g,.48,1.8,.4,.12,0xfff3a0);}
  if(skin==="shadow")sphere(g,0,2.04,.64,.12,0xb7bdd0);
  const marker=new THREE.Mesh(new THREE.TorusGeometry(.78,.075,10,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.98}));marker.rotation.x=-Math.PI/2;marker.position.y=.08;g.add(marker);
- g.userData={skin,arms,legs,lastX:null,lastZ:null,walkPhase:0,animSpeed:0};
+ g.userData={skin,arms,legs,body:egg,lastX:null,lastZ:null,targetX:null,targetZ:null,renderX:null,renderZ:null,walkPhase:0,animSpeed:0,invulnState:null};
  return g;
 }
 function makePickup(type){const g=new THREE.Group();const gold=mat(0xffcf4b),steel=mat(0x6da9d6),green=mat(0x54c878),pink=mat(0xe85baa);
@@ -53,11 +53,11 @@ function makePickup(type){const g=new THREE.Group();const gold=mat(0xffcf4b),ste
 function init3D(){if(renderer)return;
  scene=new THREE.Scene();scene.background=new THREE.Color(0x080b14);scene.fog=new THREE.FogExp2(0x171a25,.009);
  camera=new THREE.PerspectiveCamera(60,1,.1,180);camera.position.set(0,3.2,6);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.useLegacyLights=false;
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.useLegacyLights=false;
  const old=$("world");old.replaceWith(renderer.domElement);renderer.domElement.id="world";renderer.domElement.style.touchAction="none";
  const sky=new THREE.Mesh(new THREE.SphereGeometry(190,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:"varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"varying vec3 vPos;void main(){float h=normalize(vPos).y;vec3 low=vec3(0.035,0.045,0.075);vec3 mid=vec3(0.12,0.14,0.22);vec3 high=vec3(0.012,0.018,0.045);vec3 col=mix(low,mid,smoothstep(-0.25,0.22,h));col=mix(col,high,smoothstep(0.35,0.95,h));gl_FragColor=vec4(col,1.0);}"}));scene.add(sky);
  const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<520;i++){const y=THREE.MathUtils.randFloat(-.05,1),a=Math.random()*Math.PI*2,r=170*Math.sqrt(1-y*y);starPos.push(Math.cos(a)*r,y*170,Math.sin(a)*r);}starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xbac8ed,size:.65,transparent:true,opacity:.62,sizeAttenuation:false})));
- scene.add(new THREE.HemisphereLight(0xc5d0ed,0x28232b,1.05));const sun=new THREE.DirectionalLight(0xffe6c4,3.0);sun.position.set(-24,42,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;scene.add(sun);const moon=new THREE.DirectionalLight(0x8298d0,.9);moon.position.set(25,18,-20);scene.add(moon);const graceLight=new THREE.PointLight(0xffb84a,4.2,42);graceLight.position.set(0,7,0);scene.add(graceLight);
+ scene.add(new THREE.HemisphereLight(0xc5d0ed,0x28232b,1.05));const sun=new THREE.DirectionalLight(0xffe6c4,3.0);sun.position.set(-24,42,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;scene.add(sun);const moon=new THREE.DirectionalLight(0x8298d0,.9);moon.position.set(25,18,-20);scene.add(moon);const graceLight=new THREE.PointLight(0xffb84a,4.2,42);graceLight.position.set(0,7,0);scene.add(graceLight);
 
 function buildMap(name){
  arenaRoot=new THREE.Group();scene.add(arenaRoot);
@@ -124,7 +124,22 @@ function syncNameTag(g,name){
 }
 function syncGroup(map,id,create){let g=map.get(id);if(!g){g=create();map.set(id,g);scene.add(g);}return g;}
 function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05),now=Date.now(),me=players.find(p=>p.id===myId);
- for(const p of players){const g=syncGroup(playerMeshes,p.id,()=>makeCharacter(skinColors[p.skin]||0x55c96b,p.skin));g.visible=p.alive;if(!p.alive)continue;g.scale.setScalar(p.id===myId?1.38:1.30);syncNameTag(g,p.name);const ud=g.userData,dx=ud.lastX===null?0:p.x-ud.lastX,dz=ud.lastZ===null?0:p.z-ud.lastZ;ud.lastX=p.x;ud.lastZ=p.z;const targetSpeed=Math.min(1,Math.hypot(dx,dz)*14);ud.animSpeed+=(targetSpeed-ud.animSpeed)*(1-Math.exp(-dt*9));const speed=ud.animSpeed;ud.walkPhase+=dt*(2+speed*10);g.position.set(p.x,(p.y||0)+Math.abs(Math.sin(ud.walkPhase*2))*speed*.045,p.z);g.rotation.y=p.rotation||0;g.rotation.z=THREE.MathUtils.clamp(-dx*2.2,-.12,.12);g.rotation.x=-speed*.055;const swing=Math.sin(ud.walkPhase)*(.72*speed);ud.arms.forEach((a,i)=>{a.rotation.x=(i===0?1:-1)*swing-.08;a.rotation.z=i===0?-.14:.14;});ud.legs.forEach((l,i)=>{l.rotation.x=(i===0?-1:1)*swing*1.15;});if(p.invuln>Date.now())g.traverse(o=>{if(o.isMesh)o.material.transparent=true,o.material.opacity=.65;});else g.traverse(o=>{if(o.isMesh)o.material.transparent=false,o.material.opacity=1;});}
+ for(const p of players){const g=syncGroup(playerMeshes,p.id,()=>makeCharacter(skinColors[p.skin]||0x55c96b,p.skin));g.visible=p.alive;if(!p.alive)continue;g.scale.setScalar(p.id===myId?1.38:1.30);syncNameTag(g,p.name);const ud=g.userData;
+  if(ud.renderX===null){ud.renderX=p.x;ud.renderZ=p.z;ud.targetX=p.x;ud.targetZ=p.z;}
+  const targetDx=p.x-ud.targetX,targetDz=p.z-ud.targetZ;ud.targetX=p.x;ud.targetZ=p.z;
+  const targetSpeed=Math.min(1,Math.hypot(targetDx,targetDz)*22);ud.animSpeed+=(targetSpeed-ud.animSpeed)*(1-Math.exp(-dt*7));
+  const blend=1-Math.exp(-dt*13);ud.renderX+=(p.x-ud.renderX)*blend;ud.renderZ+=(p.z-ud.renderZ)*blend;
+  const speed=ud.animSpeed,idle=Math.sin(now*.0018+(p.id.length||1))*.035;ud.walkPhase+=dt*(2.1+speed*9.5);
+  const stride=Math.sin(ud.walkPhase),bounce=Math.abs(Math.sin(ud.walkPhase*2))*speed*.065;
+  g.position.set(ud.renderX,(p.y||0)+bounce+idle,ud.renderZ);
+  const targetRot=p.rotation||0;let rotDelta=((targetRot-g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;g.rotation.y+=rotDelta*blend;
+  g.rotation.z+=(THREE.MathUtils.clamp(-targetDx*2.0,-.16,.16)-g.rotation.z)*blend;g.rotation.x+=(-speed*.07-g.rotation.x)*blend;
+  const swing=stride*(.9*speed)+Math.sin(now*.002+(p.id.length||1))*.045*(1-speed);
+  ud.arms.forEach((a,i)=>{const side=i===0?1:-1;a.rotation.x+=(side*swing-.06-a.rotation.x)*Math.min(1,dt*11);a.rotation.z+=(side*(.18+.08*speed)-a.rotation.z)*Math.min(1,dt*8);a.rotation.y+=(Math.sin(ud.walkPhase*.5+i)*.12*speed-a.rotation.y)*Math.min(1,dt*7);});
+  ud.legs.forEach((l,i)=>{const target=(i===0?-1:1)*swing*1.22;l.rotation.x+=(target-l.rotation.x)*Math.min(1,dt*12);l.rotation.z+=((i===0?-.035:.035)-l.rotation.z)*Math.min(1,dt*5);});
+  const squash=Math.sin(ud.walkPhase*2)*speed*.035;ud.body.scale.set(.72*(1-squash*.45),1.02*(1+squash),.64*(1-squash*.45));
+  const invulnerable=p.invuln>now;if(ud.invulnState!==invulnerable){ud.invulnState=invulnerable;g.traverse(o=>{if(o.isMesh){o.material.transparent=invulnerable;o.material.opacity=invulnerable?.65:1;}});}
+ }
  for(const [id,g] of playerMeshes)if(!players.some(p=>p.id===id)){scene.remove(g);playerMeshes.delete(id);}
  const active=new Set();for(const a of pickups){active.add(a.id);const g=syncGroup(pickupMeshes,a.id,()=>makePickup(a.type));g.position.set(a.x,.65+Math.sin(Date.now()/240+a.x)*.18,a.z);g.rotation.y+=dt*1.4;g.rotation.z=Math.sin(Date.now()/400+a.z)*.12;}
  for(const [id,g] of pickupMeshes)if(!active.has(id)){scene.remove(g);pickupMeshes.delete(id);}
