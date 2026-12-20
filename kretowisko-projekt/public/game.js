@@ -1,6 +1,6 @@
 const socket=io();
 const $=id=>document.getElementById(id);
-let myId=null,roomCode=null,players=[],pickups=[],hazards=[],eventText="",roundNo=0,micOn=false,localStream=null;
+let myId=null,roomCode=null,players=[],pickups=[],hazards=[],boss=null,eventText="",roundNo=0,micOn=false,localStream=null;
 const canvas=$("world"),ctx=canvas.getContext("2d");
 const peers=new Map(),keys={left:false,right:false,jump:false,use:false};
 $("join").onclick=()=>{
@@ -15,11 +15,11 @@ $("copy").onclick=()=>navigator.clipboard.writeText(roomCode).then(()=>$("copy")
 function notice(s){const el=document.createElement("div");el.textContent="• "+s;$("feed").prepend(el);setTimeout(()=>el.remove(),4500);}
 socket.on("notice",notice);
 socket.on("state",s=>{
-  players=s.players;pickups=s.pickups||[];hazards=s.hazards||[];eventText=s.event||"";roundNo=s.round||0;
+  players=s.players;pickups=s.pickups||[];hazards=s.hazards||[];boss=s.boss||null;eventText=s.event||"";roundNo=s.round||0;
   $("players").textContent=players.filter(p=>p.alive).length+" żyje / "+players.length;
   $("event").textContent=eventText||"Cisza przed kolejną katastrofą…";
   const me=players.find(p=>p.id===myId);
-  $("status").textContent=me?(me.alive?"GADŻET: "+(me.gadget||"brak")+"  •  BRAINROTY: "+(me.brainrots||0)+"  •  WYNIKI: "+players.map(p=>p.name+" "+p.score).join(" | "):"ODPADŁEŚ — kibicuj ekipie!  •  BRAINROTY: "+(me.brainrots||0)):"";
+  $("status").textContent=me?(me.alive?"GADŻET: "+(me.gadget||"BRAK")+" — E, aby użyć  •  BRAINROTY: "+(me.brainrots||0)+"  •  WYNIK: "+me.score:"💀 SKILL ISSUE — odpadłeś!"): "";
   if(micOn)for(const p of players)if(p.id!==myId&&!peers.has(p.id))makePeer(p.id,true);
 });
 window.addEventListener("keydown",e=>{
@@ -50,8 +50,35 @@ function draw(){
   for(const x of [520,1080]){ctx.save();ctx.translate(x,640);ctx.rotate(Math.sin(Date.now()/240+x)*.06);rounded(-48,-54,96,72,12,"#a85e32");rounded(-37,-44,74,52,7,"#d58a48");ctx.strokeStyle="#704023";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-40,-20);ctx.lineTo(40,-20);ctx.stroke();ctx.restore();}
   // Ruchoma miotła
   if(hazards.length){const h=hazards[0],hx=h.x+Math.cos(h.phase||0)*390;ctx.save();ctx.translate(hx,650);ctx.rotate((h.phase||0)*2);ctx.fillStyle="#5b3826";ctx.fillRect(-8,-62,16,115);ctx.fillStyle="#e8b94f";ctx.beginPath();ctx.moveTo(-8,30);ctx.lineTo(-38,72);ctx.lineTo(38,72);ctx.lineTo(8,30);ctx.fill();ctx.restore();}
+  // BIG BEN — ogromny, kreskówkowy goryl-boss.
+  if(boss){
+    const bx=boss.x,by=boss.y+Math.sin((boss.phase||0)*2)*5;
+    ctx.save();ctx.translate(bx,by);
+    // cień i aura
+    ctx.fillStyle="#14202c55";ctx.beginPath();ctx.ellipse(0,82,82,18,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ffcc4d33";ctx.beginPath();ctx.arc(0,0,105,0,Math.PI*2);ctx.fill();
+    // nogi i masywne łapy
+    ctx.strokeStyle="#171923";ctx.lineWidth=28;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-35,35);ctx.lineTo(-48,75);ctx.moveTo(35,35);ctx.lineTo(48,75);ctx.stroke();
+    ctx.fillStyle="#171923";ctx.beginPath();ctx.ellipse(-54,78,27,15,0,0,Math.PI*2);ctx.ellipse(54,78,27,15,0,0,Math.PI*2);ctx.fill();
+    // tułów i ręce
+    ctx.fillStyle="#11131b";ctx.beginPath();ctx.ellipse(0,0,66,78,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#11131b";ctx.lineWidth=29;ctx.beginPath();ctx.moveTo(-48,-24);ctx.lineTo(-83,25+Math.sin(Date.now()/130)*10);ctx.moveTo(48,-24);ctx.lineTo(83,25-Math.sin(Date.now()/130)*10);ctx.stroke();
+    ctx.fillStyle="#252a35";ctx.beginPath();ctx.ellipse(0,-54,58,50,0,0,Math.PI*2);ctx.fill();
+    // pysk, oczy
+    ctx.fillStyle="#9b735e";ctx.beginPath();ctx.ellipse(0,-38,35,25,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-19,-64,9,0,Math.PI*2);ctx.arc(19,-64,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#f33";ctx.beginPath();ctx.arc(-17,-64,4,0,Math.PI*2);ctx.arc(21,-64,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#15151b";ctx.beginPath();ctx.ellipse(0,-43,9,6,0,0,Math.PI*2);ctx.fill();
+    // złota korona z zegarem Big Ben
+    ctx.fillStyle="#ffcc4d";ctx.beginPath();ctx.moveTo(-37,-96);ctx.lineTo(-30,-125);ctx.lineTo(-8,-108);ctx.lineTo(0,-137);ctx.lineTo(10,-108);ctx.lineTo(32,-125);ctx.lineTo(38,-96);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#fff0a8";ctx.beginPath();ctx.arc(0,-93,15,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#6a4b16";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-93);ctx.lineTo(0,-103);ctx.moveTo(0,-93);ctx.lineTo(8,-88);ctx.stroke();
+    ctx.restore();
+    ctx.textAlign="center";ctx.font="900 22px Nunito";ctx.lineWidth=5;ctx.strokeStyle="#171923";ctx.strokeText("CZARNA MAŁPA: BIG BEN",bx,by-153);ctx.fillStyle="#ffe28a";ctx.fillText("CZARNA MAŁPA: BIG BEN",bx,by-153);
+    ctx.font="bold 13px Nunito";ctx.fillStyle="#fff";ctx.fillText("UCIEKAJ PRZED SZARŻĄ!",bx,by+112);
+  }
   // Gadżety
-  for(const item of pickups){ctx.save();ctx.translate(item.x,item.y+Math.sin(Date.now()/180)*7);ctx.fillStyle=item.type==="DASH"?"#ffdf55":item.type==="SPRING"?"#8af0c1":item.type==="SHIELD"?"#91c7ff":"#ff8fc9";ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.fillStyle="#17263b";ctx.font="bold 11px Nunito";ctx.textAlign="center";ctx.fillText(item.type==="BRAINROT"?"BRAIN":item.type,0,4);ctx.restore();}
+  for(const item of pickups){ctx.save();ctx.translate(item.x,item.y+Math.sin(Date.now()/180)*7);ctx.fillStyle=item.type==="DASH"?"#ffdf55":item.type==="SPRING"?"#8af0c1":item.type==="SHIELD"?"#91c7ff":"#ff8fc9";ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.fillStyle="#17263b";ctx.font="bold 11px Nunito";ctx.textAlign="center";ctx.fillText(item.type==="BRAINROT"?"BRAINROT":item.type==="SPRING"?"HOP":item.type,0,4);ctx.restore();}
   ctx.fillStyle="#29435a";ctx.font="bold 25px Nunito";ctx.textAlign="center";ctx.fillText("DZIECI Z BUSZU: PRZETRWAJ NA WYSPIE",800,555);
   for(const p of players){
     if(!p.alive){ctx.textAlign="center";ctx.font="bold 19px Nunito";ctx.fillStyle="#293a48";ctx.fillText("☠ "+p.name,p.x,Math.max(40,Math.min(850,p.y-20)));continue;}
