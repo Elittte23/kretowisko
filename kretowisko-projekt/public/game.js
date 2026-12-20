@@ -30,18 +30,27 @@ function makePickup(type){const g=new THREE.Group();const gold=mat(0xffcf4b),ste
  else{const brain=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),pink);brain.position.y=.5;g.add(brain);sphere(g,-.15,.85,0,.2,0xffb3df);sphere(g,.16,.85,0,.2,0xffb3df);}
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
 function init3D(){if(renderer)return;
- scene=new THREE.Scene();scene.background=new THREE.Color(0x91d9e7);scene.fog=new THREE.Fog(0x91d9e7,45,105);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x090b12);scene.fog=new THREE.FogExp2(0x171820,.012);
  camera=new THREE.PerspectiveCamera(65,1,.1,180);camera.position.set(0,6,10);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  const old=$("world");old.replaceWith(renderer.domElement);renderer.domElement.id="world";renderer.domElement.style.touchAction="none";
- scene.add(new THREE.HemisphereLight(0xdff7ff,0x557044,2));const sun=new THREE.DirectionalLight(0xfff1d0,2.3);sun.position.set(-20,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+ scene.add(new THREE.HemisphereLight(0x8990ad,0x17131b,.72));const sun=new THREE.DirectionalLight(0xc9b889,1.35);sun.position.set(-20,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);const moon=new THREE.DirectionalLight(0x8195c8,.55);moon.position.set(25,18,-20);scene.add(moon);const graceLight=new THREE.PointLight(0xffbd45,3.2,38);graceLight.position.set(0,7,0);scene.add(graceLight);
  arenaRoot=new THREE.Group();scene.add(arenaRoot);
- const ground=new THREE.Mesh(new THREE.CylinderGeometry(48,50,1.5,64),mat(0x5b9c62));ground.position.y=-.8;ground.receiveShadow=true;arenaRoot.add(ground);
- const grass=new THREE.Mesh(new THREE.CircleGeometry(44,64),mat(0x91c96b));grass.rotation.x=-Math.PI/2;grass.position.y=-.02;arenaRoot.add(grass);
- const rim=new THREE.Mesh(new THREE.TorusGeometry(47,.8,8,64),mat(0x334b38));rim.rotation.x=Math.PI/2;rim.position.y=.1;arenaRoot.add(rim);
- // Dżunglowe przeszkody: pnie, głazy i ruiny, po których można biegać dookoła.
- for(const [x,z,r] of [[-13,-5,2.5],[13,-5,2.5],[-28,18,2],[28,18,2],[0,-31,3.5],[-24,-24,2],[24,-25,2],[0,28,2.5]]){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(r*.7,r,r*2.1,9),mat(0x79502e));trunk.position.set(x,r*1.05,z);trunk.castShadow=true;arenaRoot.add(trunk);const crown=sphere(arenaRoot,x,r*2.3,z,r*1.5,0x28794a);crown.position.y=r*2.6;}
- for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=Math.cos(a)*46,z=Math.sin(a)*46;const trunk=box(arenaRoot,x,1.5,z,.7,3,.7,0x765034);sphere(arenaRoot,x,3.8,z,1.9,0x28794a);}
+ const ground=new THREE.Mesh(new THREE.CylinderGeometry(48,50,2,64),mat(0x282832));ground.position.y=-1;ground.receiveShadow=true;arenaRoot.add(ground);
+ const grass=new THREE.Mesh(new THREE.CircleGeometry(44,64),mat(0x34333a));grass.rotation.x=-Math.PI/2;grass.position.y=.015;arenaRoot.add(grass);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(47,.85,10,96),mat(0x78623c));rim.rotation.x=Math.PI/2;rim.position.y=.1;arenaRoot.add(rim);
+ // Kamienna arena, stare grobowce i popękane kolumny w mrocznym fantasy.
+ for(let ring=0;ring<3;ring++){const rune=new THREE.Mesh(new THREE.TorusGeometry(8+ring*5,.045,6,96),new THREE.MeshStandardMaterial({color:ring===0?0xc99a42:0x78633f,emissive:0x8c5a1d,emissiveIntensity:.65,roughness:.5}));rune.rotation.x=Math.PI/2;rune.position.y=.06+ring*.012;arenaRoot.add(rune);}
+ for(const [x,z,h] of [[-13,-5,5],[13,-5,4],[-28,18,6],[28,18,5],[0,-31,7],[-24,-24,4],[24,-25,5],[0,28,6],[-35,-8,4],[35,-8,5]]){const pillar=box(arenaRoot,x,h/2,z,1.8,h,1.8,0x55515a);pillar.rotation.y=.18;box(arenaRoot,x,h+.25,z,2.5,.5,2.5,0x777078);const crack=box(arenaRoot,x+.55,h*.55,z+.95,.08,h*.35,.08,0x17171e);crack.rotation.z=.2;}
+ for(let i=0;i<30;i++){const a=i/30*Math.PI*2,x=Math.cos(a)*46,z=Math.sin(a)*46;const h=2.2+(i%4)*.65;const trunk=box(arenaRoot,x,h/2,z,.65,h,.65,0x39343a);trunk.rotation.z=Math.sin(i*8)*.16;box(arenaRoot,x,h,z,.95,.25,.95,0x6c6260);}
+ // Złote, odległe Drzewo Łaski jako świetlista sylwetka nad ruinami.
+ const erdtree=new THREE.Group();erdtree.position.set(-4,0,-38);arenaRoot.add(erdtree);
+ const bark=mat(0x6d4a2d),goldGlow=new THREE.MeshStandardMaterial({color:0xe9b94e,emissive:0xc98724,emissiveIntensity:1.35,roughness:.45});
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.8,2.1,20,9),bark);trunk.position.y=10;erdtree.add(trunk);
+ for(let i=0;i<11;i++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.08,.38,7+((i%3)*1.5),7),goldGlow);branch.position.set(Math.sin(i*2.4)*2.5,13+(i%4)*2,Math.cos(i*2.4)*1.8);branch.rotation.z=(i%2?-.55:.55);branch.rotation.x=.25;erdtree.add(branch);const glow=sphere(erdtree,branch.position.x*1.3,17+(i%4)*1.7,branch.position.z,1.15,0xd7a63f);glow.material=goldGlow;}
+ const treeLight=new THREE.PointLight(0xffc45a,5,55);treeLight.position.set(0,14,0);erdtree.add(treeLight);
+ // Zawieszone w powietrzu złote iskry.
+ const emberGeo=new THREE.BufferGeometry(),emberPositions=[];for(let i=0;i<180;i++)emberPositions.push((Math.random()-.5)*88,Math.random()*18,(Math.random()-.5)*88);emberGeo.setAttribute("position",new THREE.Float32BufferAttribute(emberPositions,3));const embers=new THREE.Points(emberGeo,new THREE.PointsMaterial({color:0xe6b85d,size:.16,transparent:true,opacity:.75}));arenaRoot.add(embers);
  bossGroup=new THREE.Group();sphere(bossGroup,0,1.6,0,1.35,0x171923);sphere(bossGroup,0,2.8,.1,.95,0x252a35);sphere(bossGroup,0,2.5,.85,.55,0x9b735e);for(const x of [-.35,.35])sphere(bossGroup,x,3.05,.78,.13,0xff3030);const crown=new THREE.Mesh(new THREE.ConeGeometry(.75,.7,5),mat(0xffcc4d));crown.position.y=3.8;bossGroup.add(crown);scene.add(bossGroup);
  remiGroup=new THREE.Group();sphere(remiGroup,0,1,0,.55,0x315b35);sphere(remiGroup,0,1.85,.1,.42,0xf1c49b);const cuk=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.95,4,8),mat(0x65c94b));cuk.position.set(.65,1.65,.2);cuk.rotation.z=-.8;remiGroup.add(cuk);scene.add(remiGroup);
  clock=new THREE.Clock();window.addEventListener("resize",resize3D);resize3D();renderer.domElement.addEventListener("pointerdown",e=>{renderer.domElement.setPointerCapture(e.pointerId);keys.drag=true;keys.mx=e.clientX;});renderer.domElement.addEventListener("pointerup",()=>keys.drag=false);renderer.domElement.addEventListener("pointermove",e=>{if(keys.drag){camYaw-=(e.clientX-keys.mx)*.006;keys.mx=e.clientX;}});
