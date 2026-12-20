@@ -4,7 +4,7 @@ let myId=null,roomCode=null,players=[],pickups=[],mapName="",remi=null,micOn=fal
 let chosenSkin="jungle";const skinSelect=$("skin");if(skinSelect){chosenSkin=skinSelect.value;skinSelect.addEventListener("change",()=>{chosenSkin=skinSelect.value;drawSkinPreview();});}
 function drawSkinPreview(){const c=$("skinPreview");if(!c)return;const x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);x.fillStyle=skinSelect.options[skinSelect.selectedIndex].dataset.color;x.beginPath();x.arc(45,42,24,0,Math.PI*2);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(37,36,4,0,7);x.arc(53,36,4,0,7);x.fill();}
 drawSkinPreview();
-$("join").onclick=()=>{ $("error").textContent="";socket.emit("join",{name:$("name").value,roomCode:$("room").value.trim(),skin:chosenSkin},r=>{if(r.error){$("error").textContent=r.error;return;}myId=r.id;roomCode=r.code;$("roomLabel").textContent=" • EKIPA "+roomCode;$("lobby").hidden=true;$("game").hidden=false;init3D();});};
+$("join").onclick=()=>{ $("error").textContent="";socket.emit("join",{name:$("name").value,roomCode:$("room").value.trim(),skin:chosenSkin,playerClass:$("playerClass").value},r=>{if(r.error){$("error").textContent=r.error;return;}myId=r.id;roomCode=r.code;$("roomLabel").textContent=" • EKIPA "+roomCode;$("lobby").hidden=true;$("game").hidden=false;init3D();});};
 $("copy").onclick=()=>navigator.clipboard.writeText(roomCode).then(()=>$("copy").textContent="SKOPIOWANO!");
 function notice(s){const e=document.createElement("div");e.textContent="• "+s;$("feed").prepend(e);setTimeout(()=>e.remove(),4500);}socket.on("notice",notice);
 const skinColors={jungle:0x55c96b,lava:0xff704f,ice:0x75d9ff,royal:0xb58aff,banana:0xffe05b,shadow:0x8792b8};
@@ -29,7 +29,37 @@ function makePickup(type){const g=new THREE.Group();const gold=mat(0xffcf4b),ste
  else if(type==="SHIELD"){const shield=new THREE.Mesh(new THREE.CylinderGeometry(.52,.38,.16,6),steel);shield.position.y=.48;shield.rotation.x=Math.PI/2;g.add(shield);const emblem=sphere(g,0,.5,.12,.17,0xffffff);}
  else{const brain=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),pink);brain.position.y=.5;g.add(brain);sphere(g,-.15,.85,0,.2,0xffb3df);sphere(g,.16,.85,0,.2,0xffb3df);}
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
-function init3D(){if(renderer)return;
+
+const MAP_META={
+ "KATOWICE":{bg:0x171b22,fog:0x242a31,floor:0x45464a,accent:0xe6a43b},
+ "ŁÓDŹ":{bg:0x20202a,fog:0x3a3030,floor:0x62534a,accent:0xd9a66c},
+ "SKAWICA":{bg:0x9dbbd0,fog:0xa8c6d8,floor:0x426b4c,accent:0xe7f0f3},
+ "BOBROWNIKI":{bg:0x18202b,fog:0x283a4b,floor:0x3b5363,accent:0x5ed5d1},
+ "DISCORD":{bg:0x202238,fog:0x34375b,floor:0x42456c,accent:0x8e91ff},
+ "TURKEY":{bg:0x4c3025,fog:0x8c5b3e,floor:0xb4774d,accent:0xffd08a}
+};
+function buildMap(name){
+ const m=MAP_META[name]||MAP_META.KATOWICE;scene.background=new THREE.Color(m.bg);scene.fog=new THREE.FogExp2(m.fog,.0055);
+ const ground=new THREE.Mesh(new THREE.CylinderGeometry(62,64,2,80),mat(0x282832));ground.position.y=-1;ground.receiveShadow=true;arenaRoot.add(ground);
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(58,80),mat(m.floor));floor.rotation.x=-Math.PI/2;floor.position.y=.015;arenaRoot.add(floor);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(60,.95,12,120),mat(m.accent));rim.rotation.x=Math.PI/2;rim.position.y=.1;arenaRoot.add(rim);
+ const landmark=(x,z,h,w,color)=>{const p=box(arenaRoot,x,h/2,z,w,h,w,color); arenaRoot=new THREE.Group();scene.add(arenaRoot);buildMap(mapName);
+++)box(arenaRoot,x+j*1.2,2+j*2,z+2,1,.25,1,0x5ed5d1);}
+  for(let i=0;i<12;i++){const x=rand(-45,45),z=rand(-45,45);const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2+Math.random()*2),mat(0x626b70));rock.position.set(x,1,z);arenaRoot.add(rock);}
+ }else if(name==="DISCORD"){
+  // surreal voice-chat dimension: giant floating panels, glowing portals, pixel pillars
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.cos(a)*34,z=Math.sin(a)*34;const panel=box(arenaRoot,x,7,z,9,12,.7,0x34385f);panel.rotation.y=-a;for(let y=0;y<3;y++)box(arenaRoot,x,3+y*3,z+.5,7,.16,.12,m.accent);}
+  for(const [x,z] of [[-22,-20],[22,-20],[-22,20],[22,20]]){const portal=new THREE.Mesh(new THREE.TorusGeometry(4,.45,12,40),mat(m.accent));portal.position.set(x,4,z);portal.rotation.y=.5;arenaRoot.add(portal);}
+  for(let i=0;i<18;i++){const x=rand(-45,45),z=rand(-45,45);if(Math.hypot(x,z)>15){const cube=box(arenaRoot,x,rand(3,10),z,rand(1,3),rand(1,3),rand(1,3),i%2?0x6268a4:0x9a70ca);cube.rotation.set(rand(0,2),rand(0,2),rand(0,2));}}
+ }else{
+  // Turkey: Cappadocia-inspired ochre canyon, fairy chimneys and ruins
+  for(let i=0;i<28;i++){const a=i/28*Math.PI*2,d=43+(i%3)*4,x=Math.cos(a)*d,z=Math.sin(a)*d;const cone=new THREE.Mesh(new THREE.ConeGeometry(3+(i%3),8+(i%4)*2,6),mat(i%2?0xa86c43:0x79503b));cone.position.set(x,4,z);arenaRoot.add(cone);const cap=sphere(arenaRoot,x,9+(i%4)*2,z,1.5,0x4b3830);}
+  for(const [x,z] of [[-20,-12],[20,-10],[-25,22],[25,24]]){landmark(x,z,12,5,0x9b6543);for(let y=3;y<10;y+=3)box(arenaRoot,x,y,z+2.6,1.2,1.5,.15,0x332923);}
+  for(let i=0;i<6;i++){const balloon=new THREE.Group();const x=-35+i*14,z=(i%2?20:-25);const b=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,10),mat([0xd65c48,0xe8c06a,0x6c9b9d][i%3]));b.position.set(x,16+(i%3)*2,z);balloon.add(b);const basket=box(balloon,x,12+(i%3)*2,z,.8,.7,.8,0x65452e);arenaRoot.add(balloon);}
+ }
+ for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(12+i*9,.045,6,100),new THREE.MeshStandardMaterial({color:m.accent,emissive:m.accent,emissiveIntensity:.35}));ring.rotation.x=Math.PI/2;ring.position.y=.07+i*.01;arenaRoot.add(ring);}
+}
+\nfunction init3D(){if(renderer)return;
  scene=new THREE.Scene();scene.background=new THREE.Color(0x090b12);scene.fog=new THREE.FogExp2(0x171820,.012);
  camera=new THREE.PerspectiveCamera(65,1,.1,180);camera.position.set(0,6,10);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
@@ -67,7 +97,7 @@ function animate(){requestAnimationFrame(animate);if(!renderer)return;const dt=M
  if(remi){remiGroup.visible=true;remiGroup.position.set(remi.x,0,remi.z);remiGroup.rotation.y=Math.sin(Date.now()/700)*.5;}else remiGroup.visible=false;
  if(me){const dir=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw));const desired=new THREE.Vector3(me.x,0,me.z).addScaledVector(dir,-8).add(new THREE.Vector3(0,5.5,0));camera.position.lerp(desired,.12);const look=new THREE.Vector3(me.x,1.2,me.z).addScaledVector(dir,2);camera.lookAt(look);meGroup=playerMeshes.get(myId);}
  renderer.render(scene,camera);}
-socket.on("connect",()=>{const d=$("input-debug");if(d)d.textContent="SERWER POŁĄCZONY • "+socket.id;});socket.on("disconnect",()=>{const d=$("input-debug");if(d)d.textContent="BRAK POŁĄCZENIA Z SERWEREM";});socket.on("state",s=>{players=s.players||[];pickups=s.pickups||[];remi=s.remi||null;mapName=s.map||"";$("players").textContent=players.filter(p=>p.alive).length+" żyje / "+players.length;$("event").textContent=s.event||"Przetrwaj na arenie";const me=players.find(p=>p.id===myId);$("status").textContent=me?(me.alive?"GADŻET: "+(me.gadget||"BRAK")+" — E, aby użyć • BRAINROTY: "+me.brainrots+" • WYNIK: "+me.score:"💀 SKILL ISSUE — odpadłeś!"):"";if(micOn)for(const p of players)if(p.id!==myId&&!peers.has(p.id))makePeer(p.id,true);});
+socket.on("connect",()=>{const d=$("input-debug");if(d)d.textContent="SERWER POŁĄCZONY • "+socket.id;});socket.on("disconnect",()=>{const d=$("input-debug");if(d)d.textContent="BRAK POŁĄCZENIA Z SERWEREM";});socket.on("state",s=>{players=s.players||[];pickups=s.pickups||[];remi=s.remi||null;mapName=s.map||"";$("players").textContent=players.filter(p=>p.alive).length+" żyje / "+players.length;$("event").textContent=s.event||"Przetrwaj na arenie";const label=$("map-label");if(label)label.textContent="MAPA: "+mapName;const me=players.find(p=>p.id===myId);$("status").textContent=me?(me.alive?"GADŻET: "+(me.gadget||"BRAK")+" — E, aby użyć • BRAINROTY: "+me.brainrots+" • WYNIK: "+me.score:"💀 SKILL ISSUE — odpadłeś!"):"";if(micOn)for(const p of players)if(p.id!==myId&&!peers.has(p.id))makePeer(p.id,true);});
 const peers=new Map();
 async function makePeer(id,initiator){if(peers.has(id))return;const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});peers.set(id,pc);if(localStream)localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));pc.ontrack=e=>{let a=document.getElementById("audio-"+id);if(!a){a=document.createElement("audio");a.id="audio-"+id;a.autoplay=true;document.body.appendChild(a);}a.srcObject=e.streams[0];};pc.onicecandidate=e=>{if(e.candidate)socket.emit("voice-signal",{to:id,candidate:e.candidate});};if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);socket.emit("voice-signal",{to:id,description:pc.localDescription});}}
 socket.on("voice-signal",async({from,description,candidate})=>{if(!micOn)return;if(!peers.has(from))await makePeer(from,false);const pc=peers.get(from);try{if(description){await pc.setRemoteDescription(description);if(description.type==="offer"){const answer=await pc.createAnswer();await pc.setLocalDescription(answer);socket.emit("voice-signal",{to:from,description:pc.localDescription});}}if(candidate)await pc.addIceCandidate(candidate);}catch(e){console.warn(e);}});
