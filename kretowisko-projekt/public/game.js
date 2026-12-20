@@ -69,7 +69,7 @@ function buildMap(name){
   const grid=new THREE.GridHelper(88,44,0x8b55ff,0x4c3a86);grid.position.y=.08;arenaRoot.add(grid);
   for(let i=0;i<28;i++){const a=i/28*Math.PI*2,r=25+(i%3)*7,x=Math.cos(a)*r,z=Math.sin(a)*r;const h=4+(i%5)*2;const cube=box(arenaRoot,x,h/2,z,2.5,h,2.5,i%2?0x5d45b7:0x286b9b);cube.rotation.y=i*.4;const orb=sphere(arenaRoot,x,h+2,z,.65,i%2?0xd95cff:0x36d8e8);}
   for(const [x,z] of [[-18,-18],[18,-18],[-18,18],[18,18]]){const portal=new THREE.Mesh(new THREE.TorusGeometry(4,.45,12,48),new THREE.MeshStandardMaterial({color:0x9d58ff,emissive:0x753bff,emissiveIntensity:2}));portal.position.set(x,5,z);arenaRoot.add(portal);}
-  for(let i=0;i<90;i++){const s=sphere(arenaRoot,rand(-42,42),rand(1,18),rand(-42,42),.12,0x61e8ff);}
+  for(let i=0;i<90;i++){const s=sphere(arenaRoot,(Math.random()*84-42),(Math.random()*17+1),(Math.random()*84-42),.12,0x61e8ff);}
  }else{
   for(let i=0;i<22;i++){const a=i/22*Math.PI*2,x=Math.cos(a)*43,z=Math.sin(a)*43;const h=8+(i%4)*2;const rock=new THREE.Mesh(new THREE.ConeGeometry(4+(i%3),h,7),mat(0xb78a58));rock.position.set(x,h/2,z);arenaRoot.add(rock);}
   for(const [x,z] of [[-20,-16],[18,-22],[-24,20],[23,18]]){const rock=new THREE.Mesh(new THREE.ConeGeometry(6,13,7),mat(0xc69b69));rock.position.set(x,6,z);arenaRoot.add(rock);}
