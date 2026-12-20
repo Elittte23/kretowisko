@@ -9,10 +9,10 @@ $("copy").onclick=()=>navigator.clipboard.writeText(roomCode).then(()=>$("copy")
 function notice(s){const e=document.createElement("div");e.textContent="• "+s;$("feed").prepend(e);setTimeout(()=>e.remove(),4500);}socket.on("notice",notice);
 const skinColors={jungle:0x55c96b,lava:0xff704f,ice:0x75d9ff,royal:0xb58aff,banana:0xffe05b,shadow:0x343849};
 let scene,camera,renderer,clock,meGroup,playerMeshes=new Map(),pickupMeshes=new Map(),bossGroup,remiGroup,arenaRoot,camYaw=0,keys={};let inputTimer;
-function mat(color,roughness=.8){return new THREE.MeshStandardMaterial({color,roughness});}
+function mat(color,roughness=.8){return new THREE.MeshStandardMaterial({color,roughness,emissive:color,emissiveIntensity:.16});}
 function box(parent,x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function sphere(parent,x,y,z,r,color){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(color));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
-function makeCharacter(color,skin){const g=new THREE.Group(),c=mat(color),dark=mat(0x26384a),white=mat(0xffffff),black=mat(0x18202b);
+function makeCharacter(color,skin){const g=new THREE.Group(),c=new THREE.MeshStandardMaterial({color,roughness:.58,emissive:color,emissiveIntensity:.42}),dark=mat(0x26384a),white=mat(0xffffff),black=mat(0x18202b);
  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.65,4,8),c);body.position.y=1.05;body.castShadow=true;g.add(body);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),mat(0xf1c49b));head.position.y=1.95;head.castShadow=true;g.add(head);
  for(const x of [-.14,.14]){const eye=sphere(g,x,2.02,.32,.055,0xffffff);sphere(g,x,2.02,.37,.025,0x18202b);}
@@ -34,7 +34,7 @@ function init3D(){if(renderer)return;
  camera=new THREE.PerspectiveCamera(65,1,.1,180);camera.position.set(0,6,10);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  const old=$("world");old.replaceWith(renderer.domElement);renderer.domElement.id="world";renderer.domElement.style.touchAction="none";
- scene.add(new THREE.HemisphereLight(0x8990ad,0x17131b,.72));const sun=new THREE.DirectionalLight(0xc9b889,1.35);sun.position.set(-20,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);const moon=new THREE.DirectionalLight(0x8195c8,.55);moon.position.set(25,18,-20);scene.add(moon);const graceLight=new THREE.PointLight(0xffbd45,3.2,38);graceLight.position.set(0,7,0);scene.add(graceLight);
+ scene.add(new THREE.HemisphereLight(0xd8d5e8,0x37313a,1.35));const sun=new THREE.DirectionalLight(0xf3dfbd,2.1);sun.position.set(-20,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);const moon=new THREE.DirectionalLight(0x8195c8,.55);moon.position.set(25,18,-20);scene.add(moon);const graceLight=new THREE.PointLight(0xffbd45,3.2,38);graceLight.position.set(0,7,0);scene.add(graceLight);
  arenaRoot=new THREE.Group();scene.add(arenaRoot);
  const ground=new THREE.Mesh(new THREE.CylinderGeometry(48,50,2,64),mat(0x282832));ground.position.y=-1;ground.receiveShadow=true;arenaRoot.add(ground);
  const grass=new THREE.Mesh(new THREE.CircleGeometry(44,64),mat(0x34333a));grass.rotation.x=-Math.PI/2;grass.position.y=.015;arenaRoot.add(grass);
