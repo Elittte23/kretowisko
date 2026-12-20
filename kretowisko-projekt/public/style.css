@@ -14,3 +14,8 @@ canvas{width:100%;height:auto;display:block;border:3px solid #ffffff2b;border-ra
 footer{color:#c5d5e6;font-size:12px}footer button{padding:9px 12px;font-size:11px}
 #feed{position:absolute;left:15px;top:105px;pointer-events:none;color:#fff;text-shadow:0 2px 4px #000;max-width:70%;font-size:13px}
 @media(max-width:650px){h1{font-size:38px}.panel{padding:25px}header{justify-content:center}footer{justify-content:center}}
+
+.skin-label{display:block;text-align:left;margin:18px 0 7px;color:#7ce6ce;font-size:12px;font-weight:900;letter-spacing:1px}
+.skin-picker{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0 16px;padding:12px;border:1px solid #ffffff24;border-radius:16px;background:#0d1929}
+.skin-picker select{flex:1;min-width:0;padding:13px;border:1px solid #53677f;border-radius:11px;background:#17263b;color:#fff;font:800 14px Nunito;outline:none}
+#skinPreview{width:90px;height:84px;border-radius:12px;background:radial-gradient(circle,#314c67,#17263b);border:1px solid #ffffff24}
