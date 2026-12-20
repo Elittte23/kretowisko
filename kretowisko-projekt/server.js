@@ -15,9 +15,9 @@ const code = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 
 function makePickups() {
   return [
-    {id:crypto.randomUUID(),x:rand(250,1350),y:590,type:["DASH","SPRING","SHIELD"][Math.floor(rand(0,3))]},
+    {id:crypto.randomUUID(),x:rand(250,1350),y:635,type:["DASH","SPRING","SHIELD"][Math.floor(rand(0,3))]},
     {id:crypto.randomUUID(),x:rand(250,1350),y:635,type:"BRAINROT"},
-    {id:crypto.randomUUID(),x:rand(250,1350),y:590,type:"BRAINROT"}
+    {id:crypto.randomUUID(),x:rand(250,1350),y:635,type:"BRAINROT"}
   ];
 }
 function roomState(room) {
