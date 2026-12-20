@@ -6,7 +6,8 @@ const app=express(),server=http.createServer(app),io=new Server(server,{cors:{or
 app.use(express.static("public"));
 const rooms=new Map(),rand=(a,b)=>Math.random()*(b-a)+a,code=()=>crypto.randomBytes(3).toString("hex").toUpperCase();
 const SKINS={jungle:"#55c96b",lava:"#ff704f",ice:"#75d9ff",royal:"#b58aff",banana:"#ffe05b",shadow:"#343849"};
-const MAPS=["KATOWICE","ŁÓDŹ","SKAWICA","BOBROWNIKI","DISCORD","TURKEY"];\nconst CLASSES=["Wojownik","Zwiadowca","Alchemik","Troll"];
+const MAPS=["KATOWICE","ŁÓDŹ","SKAWICA","BOBROWNIKI","DISCORD","TURKEY"];
+const CLASSES=["Wojownik","Zwiadowca","Alchemik","Troll"];
 function randomSpawn(r,excludeId=null,used=[]){for(let n=0;n<500;n++){const a=Math.random()*Math.PI*2,d=10+Math.random()*33,x=Math.cos(a)*d,z=Math.sin(a)*d;const crowded=[...r.players.values()].some(p=>p.id!==excludeId&&Math.hypot(x-p.x,z-p.z)<8);const reused=used.some(p=>Math.hypot(x-p.x,z-p.z)<9);if(!crowded&&!reused)return{x,z};}return{x:rand(-35,35),z:rand(-35,35)};}
 function makePickups(){return Array.from({length:5},(_,i)=>({id:crypto.randomUUID(),x:rand(-34,34),z:rand(-34,34),type:["DASH","SPRING","SHIELD","BRAINROT"][i%4]}));}
 function state(r){return{code:r.code,round:r.round,event:r.event,winner:r.winner,map:r.map,remi:r.remi,pickups:r.pickups,players:[...r.players.values()].map(p=>({id:p.id,name:p.name,x:p.x,z:p.z,rotation:p.rotation,color:p.color,skin:p.skin,playerClass:p.playerClass,alive:p.alive,score:p.score,brainrots:p.brainrots,gadget:p.gadget,invuln:p.invuln}))};}
