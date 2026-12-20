@@ -2,10 +2,14 @@ const socket=io();
 const $=id=>document.getElementById(id);
 let myId=null,roomCode=null,players=[],pickups=[],hazards=[],boss=null,mapData=null,remi=null,eventText="",roundNo=0,micOn=false,localStream=null;
 const canvas=$("world"),ctx=canvas.getContext("2d");
+let chosenSkin="jungle";
+const skinSelect=$("skin");if(skinSelect){chosenSkin=skinSelect.value;skinSelect.addEventListener("change",()=>{chosenSkin=skinSelect.value;drawSkinPreview();});}
+function drawSkinPreview(){const c=$("skinPreview");if(!c)return;const x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);x.fillStyle=skinSelect.options[skinSelect.selectedIndex].dataset.color;x.beginPath();x.arc(45,42,24,0,Math.PI*2);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(37,36,4,0,7);x.arc(53,36,4,0,7);x.fill();x.fillStyle="#17263b";x.beginPath();x.arc(38,36,2,0,7);x.arc(54,36,2,0,7);x.fill();}
+drawSkinPreview();
 const peers=new Map(),keys={left:false,right:false,jump:false,use:false};
 $("join").onclick=()=>{
   $("error").textContent="";
-  socket.emit("join",{name:$("name").value,roomCode:$("room").value.trim()},res=>{
+  socket.emit("join",{name:$("name").value,roomCode:$("room").value.trim(),skin:chosenSkin},res=>{
     if(res.error){$("error").textContent=res.error;return;}
     myId=res.id;roomCode=res.code;$("roomLabel").textContent=" • EKIPA "+roomCode;
     $("lobby").hidden=true;$("game").hidden=false;
@@ -90,8 +94,16 @@ function draw(){
     ctx.restore();ctx.textAlign="center";ctx.font="900 20px Nunito";ctx.lineWidth=4;ctx.strokeStyle="#1d4b28";ctx.strokeText("REMI 🥒",remi.x,remi.y-83);ctx.fillStyle="#d9ff9d";ctx.fillText("REMI 🥒",remi.x,remi.y-83);
     ctx.font="bold 12px Nunito";ctx.strokeText("DOBRO BEZROBOCIA",remi.x,remi.y-66);ctx.fillText("DOBRO BEZROBOCIA",remi.x,remi.y-66);
   }
-  // Gadżety
-  for(const item of pickups){ctx.save();ctx.translate(item.x,item.y+Math.sin(Date.now()/180)*7);ctx.fillStyle=item.type==="DASH"?"#ffdf55":item.type==="SPRING"?"#8af0c1":item.type==="SHIELD"?"#91c7ff":"#ff8fc9";ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.fillStyle="#17263b";ctx.font="bold 11px Nunito";ctx.textAlign="center";ctx.fillText(item.type==="BRAINROT"?"BRAINROT":item.type==="SPRING"?"HOP":item.type,0,4);ctx.restore();}
+  // Gadżety z własnymi, kolorowymi ikonami.
+  for(const item of pickups){ctx.save();ctx.translate(item.x,item.y+Math.sin(Date.now()/180)*7);
+    const colors={DASH:["#fff17a","#ff9f1c"],SPRING:["#a8ffd4","#16b879"],SHIELD:["#bce8ff","#438bff"],BRAINROT:["#ffc0ec","#e64eaa"]},pal=colors[item.type]||colors.DASH;
+    const grad=ctx.createRadialGradient(-7,-9,3,0,0,28);grad.addColorStop(0,pal[0]);grad.addColorStop(1,pal[1]);ctx.shadowColor=pal[1];ctx.shadowBlur=18;ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle="#183047";ctx.strokeStyle="#183047";ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";
+    if(item.type==="DASH"){ctx.beginPath();ctx.moveTo(3,-16);ctx.lineTo(-9,2);ctx.lineTo(0,2);ctx.lineTo(-4,16);ctx.lineTo(12,-5);ctx.lineTo(3,-5);ctx.closePath();ctx.fill();}
+    else if(item.type==="SPRING"){ctx.beginPath();ctx.moveTo(-12,10);ctx.lineTo(12,10);ctx.lineTo(-10,3);ctx.lineTo(10,-4);ctx.lineTo(-10,-11);ctx.lineTo(10,-16);ctx.stroke();}
+    else if(item.type==="SHIELD"){ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(14,-10);ctx.lineTo(11,7);ctx.lineTo(0,17);ctx.lineTo(-11,7);ctx.lineTo(-14,-10);ctx.closePath();ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(-1,6);ctx.lineTo(7,-6);ctx.stroke();}
+    else{ctx.font="bold 21px Nunito";ctx.textAlign="center";ctx.fillText("B",0,8);}
+    ctx.font="900 10px Nunito";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.lineWidth=3;ctx.strokeStyle="#183047";ctx.strokeText(item.type==="BRAINROT"?"BRAINROT":item.type,0,39);ctx.fillText(item.type==="BRAINROT"?"BRAINROT":item.type,0,39);ctx.restore();}
   ctx.fillStyle="#29435a";ctx.font="bold 25px Nunito";ctx.textAlign="center";ctx.fillText("DZIECI Z BUSZU: PRZETRWAJ NA WYSPIE",800,555);
   for(const p of players){
     if(!p.alive){ctx.textAlign="center";ctx.font="bold 19px Nunito";ctx.fillStyle="#293a48";ctx.fillText("☠ "+p.name,p.x,Math.max(40,Math.min(850,p.y-20)));continue;}
@@ -99,6 +111,11 @@ function draw(){
     ctx.fillStyle="#25434a44";ctx.beginPath();ctx.ellipse(0,27,27,9,0,0,7);ctx.fill();
     ctx.strokeStyle="#26384a";ctx.lineWidth=12;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-9,12);ctx.lineTo(-14,28);ctx.moveTo(9,12);ctx.lineTo(15,28);ctx.stroke();
     ctx.fillStyle=p.color;ctx.beginPath();ctx.ellipse(0,-5,24,30,0,0,7);ctx.fill();
+    if(p.skin==="royal"){ctx.fillStyle="#ffe16b";ctx.beginPath();ctx.moveTo(-17,-28);ctx.lineTo(-12,-43);ctx.lineTo(0,-33);ctx.lineTo(12,-43);ctx.lineTo(17,-28);ctx.closePath();ctx.fill();}
+    else if(p.skin==="ice"){ctx.strokeStyle="#e9fbff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,-5,29,0,Math.PI*2);ctx.stroke();}
+    else if(p.skin==="lava"){ctx.fillStyle="#ffcf55";ctx.beginPath();ctx.arc(0,-30,6,0,7);ctx.fill();}
+    else if(p.skin==="banana"){ctx.fillStyle="#fff09a";ctx.beginPath();ctx.arc(-17,-9,4,0,7);ctx.arc(17,-9,4,0,7);ctx.fill();}
+    else if(p.skin==="shadow"){ctx.fillStyle="#a5a9bd";ctx.beginPath();ctx.arc(-8,-13,5,0,7);ctx.arc(8,-13,5,0,7);ctx.fill();}
     ctx.strokeStyle=p.color;ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(-18,-10);ctx.lineTo(-33,-23+Math.sin(Date.now()/120+p.x)*7);ctx.moveTo(18,-10);ctx.lineTo(33,-23-Math.sin(Date.now()/120+p.x)*7);ctx.stroke();
     ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-8,-13,5,0,7);ctx.arc(8,-13,5,0,7);ctx.fill();
     ctx.fillStyle="#243344";ctx.beginPath();ctx.arc(-7,-12,2,0,7);ctx.arc(9,-12,2,0,7);ctx.fill();
