@@ -7,7 +7,7 @@ drawSkinPreview();
 $("join").onclick=()=>{ $("error").textContent="";socket.emit("join",{name:$("name").value,roomCode:$("room").value.trim(),skin:chosenSkin},r=>{if(r.error){$("error").textContent=r.error;return;}myId=r.id;roomCode=r.code;$("roomLabel").textContent=" • EKIPA "+roomCode;$("lobby").hidden=true;$("game").hidden=false;init3D();});};
 $("copy").onclick=()=>navigator.clipboard.writeText(roomCode).then(()=>$("copy").textContent="SKOPIOWANO!");
 function notice(s){const e=document.createElement("div");e.textContent="• "+s;$("feed").prepend(e);setTimeout(()=>e.remove(),4500);}socket.on("notice",notice);
-const skinColors={jungle:0x55c96b,lava:0xff704f,ice:0x75d9ff,royal:0xb58aff,banana:0xffe05b,shadow:0x343849};
+const skinColors={jungle:0x55c96b,lava:0xff704f,ice:0x75d9ff,royal:0xb58aff,banana:0xffe05b,shadow:0x8792b8};
 let scene,camera,renderer,clock,meGroup,playerMeshes=new Map(),pickupMeshes=new Map(),bossGroup,remiGroup,arenaRoot,camYaw=0,keys={};let inputTimer;
 function mat(color,roughness=.8){return new THREE.MeshStandardMaterial({color,roughness,emissive:color,emissiveIntensity:.16});}
 function box(parent,x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
@@ -22,7 +22,7 @@ function makeCharacter(color,skin){const g=new THREE.Group(),c=new THREE.MeshSta
  if(skin==="lava"){sphere(g,0,2.4,0,.17,0xff9a32);}
  if(skin==="banana"){sphere(g,-.3,1.8,.22,.12,0xfff3a0);sphere(g,.3,1.8,.22,.12,0xfff3a0);}
  if(skin==="shadow"){sphere(g,0,2.02,.34,.12,0xb7bdd0);}
- g.userData.skin=skin;return g;}
+ const marker=new THREE.Mesh(new THREE.TorusGeometry(.78,.075,10,40),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.98}));marker.rotation.x=-Math.PI/2;marker.position.y=.08;g.add(marker);const marker2=new THREE.Mesh(new THREE.TorusGeometry(.58,.025,8,32),new THREE.MeshBasicMaterial({color:0xffdf8a,transparent:true,opacity:.9}));marker2.rotation.x=-Math.PI/2;marker2.position.y=.1;g.add(marker2);g.userData.skin=skin;return g;}
 function makePickup(type){const g=new THREE.Group();const gold=mat(0xffcf4b),steel=mat(0x6da9d6),green=mat(0x54c878),pink=mat(0xe85baa);
  if(type==="DASH"){const body=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.7,10),gold);body.rotation.z=Math.PI/2;g.add(body);const nose=new THREE.Mesh(new THREE.ConeGeometry(.32,.55,8),mat(0xfff1a0));nose.rotation.z=-Math.PI/2;nose.position.x=.55;g.add(nose);box(g,-.1,.42,0,.45,.08,.18,0xff8c28);}
  else if(type==="SPRING"){const base=box(g,0,.12,0,.65,.22,.65,0x278a55);const coil=new THREE.Mesh(new THREE.TorusGeometry(.24,.07,8,16),green);coil.position.y=.5;g.add(coil);const top=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.12,12),mat(0x9cffbd));top.position.y=.8;g.add(top);}
