@@ -1,6 +1,6 @@
 const socket=io();
 const $=id=>document.getElementById(id);
-let myId=null,roomCode=null,players=[],pickups=[],hazards=[],boss=null,eventText="",roundNo=0,micOn=false,localStream=null;
+let myId=null,roomCode=null,players=[],pickups=[],hazards=[],boss=null,mapData=null,remi=null,eventText="",roundNo=0,micOn=false,localStream=null;
 const canvas=$("world"),ctx=canvas.getContext("2d");
 const peers=new Map(),keys={left:false,right:false,jump:false,use:false};
 $("join").onclick=()=>{
@@ -15,7 +15,7 @@ $("copy").onclick=()=>navigator.clipboard.writeText(roomCode).then(()=>$("copy")
 function notice(s){const el=document.createElement("div");el.textContent="• "+s;$("feed").prepend(el);setTimeout(()=>el.remove(),4500);}
 socket.on("notice",notice);
 socket.on("state",s=>{
-  players=s.players;pickups=s.pickups||[];hazards=s.hazards||[];boss=s.boss||null;eventText=s.event||"";roundNo=s.round||0;
+  players=s.players;pickups=s.pickups||[];hazards=s.hazards||[];boss=s.boss||null;mapData=s.map||null;remi=s.remi||null;eventText=s.event||"";roundNo=s.round||0;
   $("players").textContent=players.filter(p=>p.alive).length+" żyje / "+players.length;
   $("event").textContent=eventText||"Cisza przed kolejną katastrofą…";
   const me=players.find(p=>p.id===myId);
@@ -41,13 +41,15 @@ function draw(){
   ctx.clearRect(0,0,1600,900);
   const sky=ctx.createLinearGradient(0,0,0,900);sky.addColorStop(0,"#77d6e5");sky.addColorStop(1,"#d4f4dc");ctx.fillStyle=sky;ctx.fillRect(0,0,1600,900);
   for(let i=0;i<7;i++){let x=(i*263+((Date.now()/80)%1900))%1750-80,y=100+(i%3)*95;ctx.fillStyle="#ffffff99";ctx.beginPath();ctx.arc(x,y,35,0,7);ctx.arc(x+35,y-12,45,0,7);ctx.arc(x+75,y,32,0,7);ctx.fill();}
-  // Wyspa z niebezpiecznymi krawędziami
-  ctx.fillStyle="#5b9c62";ctx.beginPath();ctx.moveTo(80,700);ctx.quadraticCurveTo(800,650,1520,700);ctx.lineTo(1370,815);ctx.quadraticCurveTo(800,865,230,815);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#a5d86d";ctx.beginPath();ctx.ellipse(800,700,720,95,0,0,Math.PI*2);ctx.fill();
-  // Szczeliny przy brzegach
-  rounded(80,665,105,90,25,"#263d4a");rounded(1415,665,105,90,25,"#263d4a");
-  // Skrzynie do omijania
-  for(const x of [520,1080]){ctx.save();ctx.translate(x,640);ctx.rotate(Math.sin(Date.now()/240+x)*.06);rounded(-48,-54,96,72,12,"#a85e32");rounded(-37,-44,74,52,7,"#d58a48");ctx.strokeStyle="#704023";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-40,-20);ctx.lineTo(40,-20);ctx.stroke();ctx.restore();}
+  // Duża wyspa zmieniająca układ co rundę.
+  const md=mapData||{name:"DŻUNGLA XXL",left:55,right:1545,floor:700,platforms:[]},fl=md.floor||700;
+  ctx.fillStyle="#5b9c62";ctx.beginPath();ctx.moveTo(md.left,fl);ctx.quadraticCurveTo(800,fl-55,md.right,fl);ctx.lineTo(md.right-120,fl+115);ctx.quadraticCurveTo(800,fl+160,md.left+120,fl+115);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#a5d86d";ctx.beginPath();ctx.ellipse(800,fl,Math.max(500,(md.right-md.left)/2-25),90,0,0,Math.PI*2);ctx.fill();
+  rounded(md.left,fl-35,65,115,22,"#263d4a");rounded(md.right-65,fl-35,65,115,22,"#263d4a");
+  // Platformy, ruiny i pnie — każdy wariant ma inny układ.
+  for(const q of (md.platforms||[])){rounded(q.x-q.w/2,q.y,q.w,24,10,"#75472d");rounded(q.x-q.w/2+8,q.y+5,q.w-16,8,5,"#b77b45");}
+  for(const x of [520,1080]){ctx.save();ctx.translate(x,fl-60);ctx.rotate(Math.sin(Date.now()/240+x)*.06);rounded(-48,-54,96,72,12,"#a85e32");rounded(-37,-44,74,52,7,"#d58a48");ctx.strokeStyle="#704023";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-40,-20);ctx.lineTo(40,-20);ctx.stroke();ctx.restore();}
+  ctx.textAlign="center";ctx.font="900 19px Nunito";ctx.fillStyle="#fff";ctx.lineWidth=4;ctx.strokeStyle="#28513b";ctx.strokeText(md.name||"DŻUNGLA XXL",800,80);ctx.fillText(md.name||"DŻUNGLA XXL",800,80);
   // Ruchoma miotła
   if(hazards.length){const h=hazards[0],hx=h.x+Math.cos(h.phase||0)*390;ctx.save();ctx.translate(hx,650);ctx.rotate((h.phase||0)*2);ctx.fillStyle="#5b3826";ctx.fillRect(-8,-62,16,115);ctx.fillStyle="#e8b94f";ctx.beginPath();ctx.moveTo(-8,30);ctx.lineTo(-38,72);ctx.lineTo(38,72);ctx.lineTo(8,30);ctx.fill();ctx.restore();}
   // BIG BEN — ogromny, kreskówkowy goryl-boss.
@@ -75,7 +77,18 @@ function draw(){
     ctx.strokeStyle="#6a4b16";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-93);ctx.lineTo(0,-103);ctx.moveTo(0,-93);ctx.lineTo(8,-88);ctx.stroke();
     ctx.restore();
     ctx.textAlign="center";ctx.font="900 22px Nunito";ctx.lineWidth=5;ctx.strokeStyle="#171923";ctx.strokeText("CZARNA MAŁPA: BIG BEN",bx,by-153);ctx.fillStyle="#ffe28a";ctx.fillText("CZARNA MAŁPA: BIG BEN",bx,by-153);
-    ctx.font="bold 13px Nunito";ctx.fillStyle="#fff";ctx.fillText("UCIEKAJ PRZED SZARŻĄ!",bx,by+112);
+    ctx.font="bold 13px Nunito";ctx.fillStyle="#fff";ctx.fillText(Date.now()<(boss.slamUntil||0)?"FALA UDERZENIOWA! SKACZ!":"SZARŻA + ATAK OBSZAROWY",bx,by+112);
+  }
+  // REMI — rycerz ogórka, walczy o dobro bezrobocia.
+  if(remi){ctx.save();ctx.translate(remi.x,remi.y+Math.sin(remi.phase||0)*3);
+    ctx.fillStyle="#315b35";ctx.beginPath();ctx.ellipse(0,-5,25,30,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#f1c49b";ctx.beginPath();ctx.arc(0,-42,21,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#24212a";ctx.beginPath();ctx.arc(-7,-46,3,0,7);ctx.arc(7,-46,3,0,7);ctx.fill();
+    ctx.strokeStyle="#2f8f3d";ctx.lineWidth=13;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(18,-18);ctx.lineTo(43,-48);ctx.stroke();
+    ctx.fillStyle="#65c94b";ctx.beginPath();ctx.ellipse(52,-59,10,27,-.55,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#b4ef76";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(42,-75);ctx.lineTo(62,-43);ctx.stroke();
+    ctx.restore();ctx.textAlign="center";ctx.font="900 20px Nunito";ctx.lineWidth=4;ctx.strokeStyle="#1d4b28";ctx.strokeText("REMI 🥒",remi.x,remi.y-83);ctx.fillStyle="#d9ff9d";ctx.fillText("REMI 🥒",remi.x,remi.y-83);
+    ctx.font="bold 12px Nunito";ctx.strokeText("DOBRO BEZROBOCIA",remi.x,remi.y-66);ctx.fillText("DOBRO BEZROBOCIA",remi.x,remi.y-66);
   }
   // Gadżety
   for(const item of pickups){ctx.save();ctx.translate(item.x,item.y+Math.sin(Date.now()/180)*7);ctx.fillStyle=item.type==="DASH"?"#ffdf55":item.type==="SPRING"?"#8af0c1":item.type==="SHIELD"?"#91c7ff":"#ff8fc9";ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.fillStyle="#17263b";ctx.font="bold 11px Nunito";ctx.textAlign="center";ctx.fillText(item.type==="BRAINROT"?"BRAINROT":item.type==="SPRING"?"HOP":item.type,0,4);ctx.restore();}
