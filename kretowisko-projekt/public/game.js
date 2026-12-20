@@ -10,7 +10,7 @@ $("copy").onclick=()=>navigator.clipboard.writeText(roomCode).then(()=>$("copy")
 function notice(s){const e=document.createElement("div");e.textContent="• "+s;$("feed").prepend(e);setTimeout(()=>e.remove(),4500);}socket.on("notice",notice);
 const skinColors={jungle:0x55c96b,lava:0xff704f,ice:0x75d9ff,royal:0xb58aff,banana:0xffe05b,shadow:0x8792b8};
 let scene,camera,renderer,clock,meGroup,playerMeshes=new Map(),pickupMeshes=new Map(),remiGroup,arenaRoot,camYaw=0,keys={};let inputTimer;
-function mat(color,roughness=.8){return new THREE.MeshStandardMaterial({color,roughness,emissive:color,emissiveIntensity:.16});}
+function mat(color,roughness=.88){return new THREE.MeshStandardMaterial({color,roughness,metalness:.06});}
 function box(parent,x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function sphere(parent,x,y,z,r,color){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(color));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
 function makeCharacter(color,skin){
@@ -51,11 +51,13 @@ function makePickup(type){const g=new THREE.Group();const gold=mat(0xffcf4b),ste
  else{const brain=new THREE.Mesh(new THREE.IcosahedronGeometry(.48,1),pink);brain.position.y=.5;g.add(brain);sphere(g,-.15,.85,0,.2,0xffb3df);sphere(g,.16,.85,0,.2,0xffb3df);}
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;}
 function init3D(){if(renderer)return;
- scene=new THREE.Scene();scene.background=new THREE.Color(0x090b12);scene.fog=new THREE.FogExp2(0x171820,.012);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x080b14);scene.fog=new THREE.FogExp2(0x171a25,.009);
  camera=new THREE.PerspectiveCamera(60,1,.1,180);camera.position.set(0,3.2,6);
- renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.useLegacyLights=false;
  const old=$("world");old.replaceWith(renderer.domElement);renderer.domElement.id="world";renderer.domElement.style.touchAction="none";
- scene.add(new THREE.HemisphereLight(0xd8d5e8,0x37313a,1.35));const sun=new THREE.DirectionalLight(0xf3dfbd,2.1);sun.position.set(-20,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);const moon=new THREE.DirectionalLight(0x8195c8,.55);moon.position.set(25,18,-20);scene.add(moon);const graceLight=new THREE.PointLight(0xffbd45,3.2,38);graceLight.position.set(0,7,0);scene.add(graceLight);
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(190,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,vertexShader:"varying vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",fragmentShader:"varying vec3 vPos;void main(){float h=normalize(vPos).y;vec3 low=vec3(0.035,0.045,0.075);vec3 mid=vec3(0.12,0.14,0.22);vec3 high=vec3(0.012,0.018,0.045);vec3 col=mix(low,mid,smoothstep(-0.25,0.22,h));col=mix(col,high,smoothstep(0.35,0.95,h));gl_FragColor=vec4(col,1.0);}"}));scene.add(sky);
+ const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<520;i++){const y=THREE.MathUtils.randFloat(-.05,1),a=Math.random()*Math.PI*2,r=170*Math.sqrt(1-y*y);starPos.push(Math.cos(a)*r,y*170,Math.sin(a)*r);}starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xbac8ed,size:.65,transparent:true,opacity:.62,sizeAttenuation:false})));
+ scene.add(new THREE.HemisphereLight(0xc5d0ed,0x28232b,1.05));const sun=new THREE.DirectionalLight(0xffe6c4,3.0);sun.position.set(-24,42,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;scene.add(sun);const moon=new THREE.DirectionalLight(0x8298d0,.9);moon.position.set(25,18,-20);scene.add(moon);const graceLight=new THREE.PointLight(0xffb84a,4.2,42);graceLight.position.set(0,7,0);scene.add(graceLight);
 
 function buildMap(name){
  arenaRoot=new THREE.Group();scene.add(arenaRoot);
