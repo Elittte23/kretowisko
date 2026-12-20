@@ -59,7 +59,7 @@ function buildMap(name){
  }
  for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(12+i*9,.045,6,100),new THREE.MeshStandardMaterial({color:m.accent,emissive:m.accent,emissiveIntensity:.35}));ring.rotation.x=Math.PI/2;ring.position.y=.07+i*.01;arenaRoot.add(ring);}
 }
-\nfunction init3D(){if(renderer)return;
+function init3D(){if(renderer)return;
  scene=new THREE.Scene();scene.background=new THREE.Color(0x090b12);scene.fog=new THREE.FogExp2(0x171820,.012);
  camera=new THREE.PerspectiveCamera(65,1,.1,180);camera.position.set(0,6,10);
  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
